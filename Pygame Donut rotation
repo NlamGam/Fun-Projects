@@ -1,0 +1,109 @@
+
+import pygame
+import numpy as np
+import math
+
+width = 1000
+height = 600
+centerX = width/2
+centerY = height/2
+
+pygame.init()
+screen = pygame.display.set_mode((width, height))
+clock = pygame.time.Clock()
+
+R = 200
+r = 50
+
+cam = -300
+focal = 30
+rotation = 0
+
+
+
+def draw_donut(angle):
+
+    s = 0
+
+    a = np.radians(45)
+    b = np.radians(angle)
+
+    # Rotation around X
+    aroundx = np.array([
+        [1, 0, 0],
+        [0, np.cos(a), -np.sin(a)],
+        [0, np.sin(a), np.cos(a)]
+    ])
+
+    # Rotation around Y
+    aroundy = np.array([
+        [np.cos(b), 0, np.sin(b)],
+        [0, 1, 0],
+        [-np.sin(b), 0, np.cos(b)]
+    ])
+
+    while s < 360:
+
+        b = 0
+
+        while b < 360:
+
+            x = (R + r * math.cos(math.radians(s))) * math.cos(math.radians(b))
+            y = (R + r * math.cos(math.radians(s))) * math.sin(math.radians(b))
+            z = r * math.sin(math.radians(s))
+
+            point = np.array([x, y, z])
+
+            # Rotate around origin
+            point = aroundx @ point
+            point = aroundy @ point
+
+            # Projection
+            Z = point[2] - cam
+
+            if Z > 0:
+                px = (point[0] / Z) * focal
+                py = (point[1] / Z) * focal
+
+                px += centerX
+                py = centerY - py
+
+                pygame.draw.rect(
+                    screen,
+                    (0, 255, 0),
+                    (int(px), int(py), 3, 3)
+                )
+
+            b += 10
+
+        s += 30
+
+
+
+running = True
+
+while running:
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    screen.fill((20, 20, 20))
+
+    keys = pygame.key.get_pressed()
+
+    if keys[pygame.K_w]:
+        cam += 1
+
+    if keys[pygame.K_a]:
+        cam -= 1
+
+    draw_donut(rotation)
+    
+
+    rotation = (rotation + 1) % 360
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
